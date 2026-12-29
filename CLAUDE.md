@@ -4,7 +4,8 @@ Full-stack app for logging migraine episodes, triggers, symptoms and medications
 
 - `backend/`: Django 5 + DRF API. See `backend/CLAUDE.md`.
 - `frontend/`: React 19 + Vite SPA. See `frontend/CLAUDE.md`.
-- `docker-compose.yml`: **production** stack (Postgres, gunicorn, nginx). Not used for development.
+- `Dockerfile`: the single **production** image. gunicorn serves the API and the built frontend.
+- `docker-compose.yml`: **production** stack (the app and Postgres). Not used for development.
 
 ## Running commands
 
@@ -42,12 +43,12 @@ docker stop migraine-tracker-frontend migraine-tracker-backend migraine-tracker-
 
 ## Networking
 
-Both containers share the `migraine-tracker-devnet` network, where the backend is reachable as `django`, plus `postgres`. Ports 8000 (Django) and 5173 (Vite) are published on the host's `127.0.0.1`, so the app opens at `http://localhost:5173`. Over SSH, VS Code forwards both ports to the user's machine. Keep these port numbers: the frontend calls `http://localhost:8000` and the backend's CORS settings expect port 5173. If `up` fails because a port is taken, another project is probably using it; tell the user instead of stopping it.
+Both containers share the `migraine-tracker-devnet` network, where the backend is reachable as `django`, plus `postgres`. Ports 8000 (Django) and 5173 (Vite) are published on the host's `127.0.0.1`, so the app opens at `http://localhost:5173`. Over SSH, VS Code forwards both ports to the user's machine. Keep these port numbers: the backend's CSRF settings expect port 5173. If `up` fails because a port is taken, another project is probably using it; tell the user instead of stopping it.
 
 Containers reach each other by service name, not `localhost`:
 
 ```bash
-docker exec migraine-tracker-frontend curl -s http://django:8000/health/
+docker exec migraine-tracker-frontend curl -s http://django:8000/api/health/
 ```
 
 ## Full-stack features
@@ -60,11 +61,13 @@ The frontend API client is generated from the backend's OpenAPI schema, so work 
 4. Build the UI on the generated functions and types.
 5. Run the checks listed in both `CLAUDE.md` files.
 
-In development the API is served at `/`. In production nginx serves it under `/api/` and strips the prefix. Don't hardcode `/api` in Django URLs or frontend calls.
+Django serves everything under `/api/`, including the admin and static files. The prefix is set once in `backend/core/urls.py` and once as the base URL in `frontend/src/api/axios.ts`, and is trimmed from the OpenAPI paths. Don't repeat it in app URLs or frontend calls.
+
+The app and API always share an origin, so there is no CORS setup. In development Vite proxies `/api` to Django. In production Django serves the frontend build with WhiteNoise and returns `index.html` for every other path.
 
 ## Releases
 
-Pushing a semver tag without a `v` prefix (e.g. `1.0.2`) on a `main` commit runs `.github/workflows/release.yml`. It pushes the backend and frontend images to Docker Hub and creates a GitHub release with notes built from the commit messages. `docker-compose.yml` runs those images and doesn't build from source; its settings come from a root `.env` (see `.env.example`), where `VERSION` pins a release.
+Pushing a semver tag without a `v` prefix (e.g. `1.0.2`) on a `main` commit runs `.github/workflows/release.yml`. It pushes the `migraine-tracker` image to Docker Hub and creates a GitHub release with notes built from the commit messages. `docker-compose.yml` runs that image and doesn't build from source; its settings come from a root `.env` (see `.env.example`), where `VERSION` pins a release.
 
 ## Commits
 

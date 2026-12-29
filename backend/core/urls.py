@@ -1,11 +1,13 @@
 from django.conf import settings
-from django.contrib import admin
-from django.urls import include, path
-from health_check.views import HealthCheckView
-from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from django.conf.urls.static import static
+from django.contrib import admin
+from django.urls import include, path, re_path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from health_check.views import HealthCheckView
 
-urlpatterns = [
+from .views import frontend
+
+api_urlpatterns = [
     path(
         "health/",
         HealthCheckView.as_view(
@@ -20,16 +22,23 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("auth/", include("authentication.urls")),
     path("migraine/", include("migraine.urls")),
-] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
-
+]
 
 # Show the drf-spectacular UI in debug mode
 if settings.DEBUG:
-    urlpatterns += [
-        path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    api_urlpatterns += [
+        path("schema/", SpectacularAPIView.as_view(), name="schema"),
         path(
-            "api/schema/swagger-ui/",
+            "schema/swagger-ui/",
             SpectacularSwaggerView.as_view(url_name="schema"),
             name="swagger-ui",
         ),
     ]
+
+urlpatterns = [
+    path("api/", include(api_urlpatterns)),
+    *static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT),
+    # Everything else is a page of the React app. Unknown API paths and missing
+    # assets must stay 404s instead of returning HTML.
+    re_path(r"^(?!api(?:/|$)|assets/)", frontend, name="frontend"),
+]

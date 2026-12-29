@@ -2,7 +2,7 @@
 {
     "name": "Migraine Tracker Frontend", // Name of the development container
     "shutdownAction": "stopContainer", // Container behavior on VSCode close: none, stopContainer (default for image or Dockerfile), and stopCompose (default for Docker Compose)
-    "image": "mcr.microsoft.com/devcontainers/typescript-node:22-bookworm", // Node 22 matches production (Dockerfile)
+    "image": "mcr.microsoft.com/devcontainers/typescript-node:22-bookworm", // Node 22 matches production (root Dockerfile)
     "workspaceMount": "source=${localWorkspaceFolder}/..,target=/workspaces/migraine-tracker,type=bind", // Mount the root folder that contains .git
     "workspaceFolder": "/workspaces/migraine-tracker/frontend",
     // Fixed name and working directory so the host can `docker exec` into it

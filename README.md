@@ -113,7 +113,7 @@ git tag 1.0.0
 git push origin 1.0.0
 ```
 
-The [release workflow](.github/workflows/release.yml) then publishes the [backend](https://hub.docker.com/r/dontic/migraine-tracker-backend) and [frontend](https://hub.docker.com/r/dontic/migraine-tracker-frontend) images to Docker Hub and creates a GitHub release. It needs a `DOCKERHUB_USERNAME` repository variable and a `DOCKERHUB_TOKEN` repository secret.
+The [release workflow](.github/workflows/release.yml) then publishes the [image](https://hub.docker.com/r/dontic/migraine-tracker) to Docker Hub and creates a GitHub release. It needs a `DOCKERHUB_USERNAME` repository variable and a `DOCKERHUB_TOKEN` repository secret.
 
 ## Disclaimer
 

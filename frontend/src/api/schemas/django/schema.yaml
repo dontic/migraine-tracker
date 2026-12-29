@@ -1559,5 +1559,5 @@ components:
       in: cookie
       name: sessionid
 servers:
-- url: /
+- url: /api
   description: Current server
