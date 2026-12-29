@@ -7,6 +7,11 @@ import svgr from "vite-plugin-svgr";
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [svgr(), tailwindcss(), react()],
+  server: {
+    host: true, // Listen on all interfaces so the published container port works
+    port: 5173,
+    strictPort: true // Only 5173 is published and allowed by the backend's CORS
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src")

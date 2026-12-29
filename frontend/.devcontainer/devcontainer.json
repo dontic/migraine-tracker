@@ -2,12 +2,16 @@
 {
     "name": "Migraine Tracker Frontend", // Name of the development container
     "shutdownAction": "stopContainer", // Container behavior on VSCode close: none, stopContainer (default for image or Dockerfile), and stopCompose (default for Docker Compose)
-    "build": {
-      "dockerfile": "Dockerfile",
-      "context": ".."
-    },
-    "runArgs": ["--network=migraine-tracker-devnet"],
-    // "appPort": ["5173:5173"], // Port forwarding
+    "image": "mcr.microsoft.com/devcontainers/typescript-node:22-bookworm", // Node 22 matches production (Dockerfile)
+    "workspaceMount": "source=${localWorkspaceFolder}/..,target=/workspaces/migraine-tracker,type=bind", // Mount the root folder that contains .git
+    "workspaceFolder": "/workspaces/migraine-tracker/frontend",
+    // Fixed name and working directory so the host can `docker exec` into it
+    "runArgs": [
+      "--network=migraine-tracker-devnet",
+      "--name=migraine-tracker-frontend",
+      "--publish=127.0.0.1:5173:5173", // Vite dev server, reachable only from this machine
+      "--workdir=/workspaces/migraine-tracker/frontend"
+    ],
     // Extensions and settings
     "customizations": {
       "vscode": {
@@ -51,6 +55,8 @@
             "titleBar.inactiveBackground": "#298dff",
             "titleBar.inactiveForeground": "#F0FEF0"
           },
+          // Allow the editor to fetch JSON schemas such as the Dev Container schema
+          "json.schemaDownload.enable": true,
           // Prevent json schema warnings
           "json.schemas": [
             {
@@ -62,9 +68,8 @@
         }
       }
     },
-    "mounts": [
-      "source=${localEnv:HOME}/.ssh,target=/root/.ssh,type=bind,consistency=cached",
-      "source=${localEnv:HOME}/.claude,target=/root/.claude,type=bind,consistency=cached"
-    ]
+    // Fixes node_modules ownership and installs dependencies
+    "postCreateCommand": "bash .devcontainer/setup.sh",
+    "remoteUser": "node",
+    "containerUser": "node"
   }
-  

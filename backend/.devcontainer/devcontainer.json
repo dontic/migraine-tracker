@@ -5,6 +5,13 @@
     "dockerComposeFile": "docker-compose.yml",
     "service": "django",
     "workspaceFolder": "/workspaces/migraine-tracker/backend",
+    "remoteUser": "vscode",
+    "containerEnv": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONUNBUFFERED": "1"
+    },
+    // Fixes .venv ownership and installs dependencies
+    "postCreateCommand": "bash .devcontainer/setup.sh",
     // Extensions and settings
     "customizations": {
         "vscode": {
@@ -16,6 +23,8 @@
                 "stackbreak.comment-divider"
             ],
             "settings": {
+                // Use the uv-managed venv so tooling resolves project deps
+                "python.defaultInterpreterPath": "${containerWorkspaceFolder}/.venv/bin/python",
                 // Black formatter settings
                 "editor.formatOnSave": true,
                 "editor.defaultFormatter": "ms-python.black-formatter",
@@ -41,8 +50,7 @@
             }
         }
     },
-    "mounts": [
-        "source=${localEnv:HOME}/.ssh,target=/root/.ssh,type=bind,consistency=cached",
-        "source=${localEnv:HOME}/.claude,target=/root/.claude,type=bind,consistency=cached"
-    ]
+    "features": {
+        "ghcr.io/jsburckhardt/devcontainer-features/uv:1": {}
+    }
 }
