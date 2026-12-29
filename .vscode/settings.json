@@ -1,3 +1,18 @@
 {
-    "json.schemaDownload.enable": true
+    "json.schemaDownload.enable": true,
+    // Shells inside the devcontainers, listed in the terminal's "+" dropdown
+    "terminal.integrated.profiles.linux": {
+        "Backend": {
+            "path": "docker",
+            "args": ["exec", "-it", "migraine-tracker-backend", "bash"],
+            "icon": "server",
+            "color": "terminal.ansiGreen"
+        },
+        "Frontend": {
+            "path": "docker",
+            "args": ["exec", "-it", "migraine-tracker-frontend", "bash"],
+            "icon": "browser",
+            "color": "terminal.ansiBlue"
+        }
+    }
 }
