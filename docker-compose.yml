@@ -9,6 +9,10 @@ x-config:
   db-name: &db-name migraine
   db-user: &db-user migraine
   db-password: &db-password changeme # ← db password
+  # Published by .github/workflows/release.yml. Set VERSION to pin a release,
+  # e.g. VERSION=1.0.2 docker compose up -d
+  backend-image: &backend-image dontic/migraine-tracker-backend:${VERSION:-latest}
+  frontend-image: &frontend-image dontic/migraine-tracker-frontend:${VERSION:-latest}
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Shared Django environment — merged into backend, celery-worker, celery-beat
@@ -66,9 +70,7 @@ services:
   # ────────────────────────────────────────────────────────────────────────────
 
   backend:
-    build:
-      context: ./backend
-      dockerfile: docker/Dockerfile
+    image: *backend-image
     restart: unless-stopped
     environment:
       <<: *django-env
@@ -88,9 +90,7 @@ services:
   # ────────────────────────────────────────────────────────────────────────────
 
   celery-worker:
-    build:
-      context: ./backend
-      dockerfile: docker/Dockerfile
+    image: *backend-image
     restart: unless-stopped
     entrypoint: ["/app/backend/docker/entrypoint-worker.sh"]
     environment:
@@ -110,9 +110,7 @@ services:
   # ────────────────────────────────────────────────────────────────────────────
 
   celery-beat:
-    build:
-      context: ./backend
-      dockerfile: docker/Dockerfile
+    image: *backend-image
     restart: unless-stopped
     entrypoint: ["/app/backend/docker/entrypoint-beat.sh"]
     environment:
@@ -131,8 +129,7 @@ services:
   # ────────────────────────────────────────────────────────────────────────────
 
   frontend-builder:
-    build:
-      context: ./frontend
+    image: *frontend-image
     user: root
     entrypoint: ["/bin/sh", "-c", "cp -r /usr/share/nginx/html/. /dist/"]
     volumes:
