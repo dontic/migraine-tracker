@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { HeadacheRegionsSummary } from "./HeadacheRegionsSummary";
 
 interface EpisodeDetailDialogProps {
   episodeId: number | null;
@@ -236,6 +237,22 @@ export function EpisodeDetailDialog({
                   }
                 />
               </Section>
+
+              {episode.headache_regions &&
+                episode.headache_regions.length > 0 && (
+                  <>
+                    <Separator />
+                    <div className="flex flex-col gap-2">
+                      <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                        Headache regions
+                      </h3>
+                      <HeadacheRegionsSummary
+                        regions={episode.headache_regions}
+                        side={episode.headache_side}
+                      />
+                    </div>
+                  </>
+                )}
 
               <Separator />
 

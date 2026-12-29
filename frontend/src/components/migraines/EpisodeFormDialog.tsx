@@ -56,6 +56,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { ManagedMultiSelect } from "./ManagedMultiSelect";
+import { HeadacheRegionsField } from "./HeadacheRegionsField";
 import { EpisodeMedicationsField } from "./EpisodeMedicationsField";
 import {
   MultiSelect,
@@ -70,16 +71,6 @@ const HEADACHE_SIDE_OPTIONS = [
   { value: "left", label: "Left" },
   { value: "right", label: "Right" },
   { value: "both", label: "Both" },
-];
-
-const HEADACHE_REGION_OPTIONS = [
-  { value: "temporal", label: "Temporal" },
-  { value: "frontal", label: "Frontal" },
-  { value: "occipital", label: "Occipital" },
-  { value: "vertex", label: "Vertex" },
-  { value: "retro_orbital", label: "Retro-orbital" },
-  { value: "orbital", label: "Orbital" },
-  { value: "parietal", label: "Parietal" },
 ];
 
 const AURA_TYPE_OPTIONS = [
@@ -502,23 +493,10 @@ export function EpisodeFormDialog({
                   <FormItem>
                     <FormLabel>Regions</FormLabel>
                     <FormControl>
-                      <MultiSelect
-                        values={field.value}
-                        onValuesChange={field.onChange}
-                      >
-                        <MultiSelectTrigger className="w-full">
-                          <MultiSelectValue placeholder="Select regions…" />
-                        </MultiSelectTrigger>
-                        <MultiSelectContent>
-                          <MultiSelectGroup>
-                            {HEADACHE_REGION_OPTIONS.map((opt) => (
-                              <MultiSelectItem key={opt.value} value={opt.value}>
-                                {opt.label}
-                              </MultiSelectItem>
-                            ))}
-                          </MultiSelectGroup>
-                        </MultiSelectContent>
-                      </MultiSelect>
+                      <HeadacheRegionsField
+                        value={field.value}
+                        onChange={field.onChange}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
