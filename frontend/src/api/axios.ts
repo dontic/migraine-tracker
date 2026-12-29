@@ -3,7 +3,8 @@
 import axios from "axios";
 import type { AxiosRequestConfig } from "axios";
 
-const baseURL = import.meta.env.DEV ? "http://localhost:8000" : "/api/";
+// Vite proxies /api to Django in development (see vite.config.ts)
+const baseURL = "/api/";
 
 export const customAxios = axios.create({
   baseURL,

@@ -1,0 +1,28 @@
+# Only the two apps and the entrypoint go into the image
+*
+!backend/
+!frontend/
+!docker/
+
+# Secrets
+**/.env
+**/.env.*
+
+# Dependencies, builds and uploads
+**/node_modules/
+**/.venv/
+**/dist/
+backend/staticfiles/
+backend/media/
+backend/data/
+**/*.sqlite3
+
+# Caches, logs and development files
+**/__pycache__/
+**/*.pyc
+**/*.log
+**/.DS_Store
+**/.claude/
+**/.devcontainer/
+**/.vscode/
+**/*.md

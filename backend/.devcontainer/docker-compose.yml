@@ -22,7 +22,7 @@ services:
       - devnet
 
   django:
-    image: mcr.microsoft.com/devcontainers/python:3.11-bookworm # Python 3.11 matches production (docker/Dockerfile)
+    image: mcr.microsoft.com/devcontainers/python:3.11-bookworm # Python 3.11 matches production (root Dockerfile)
     container_name: migraine-tracker-backend # Fixed name so the host can `docker exec` into it
     user: vscode
     working_dir: /workspaces/migraine-tracker/backend # Default directory for `docker exec`

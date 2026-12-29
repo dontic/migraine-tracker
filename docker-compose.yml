@@ -4,27 +4,7 @@ name: migraine-tracker
 # Configuration lives in .env, next to this file. Copy .env.example to start.
 # ──────────────────────────────────────────────────────────────────────────────
 
-# Images published by .github/workflows/release.yml
-x-images:
-  backend: &backend-image dontic/migraine-tracker-backend:${VERSION:-latest}
-  frontend: &frontend-image dontic/migraine-tracker-frontend:${VERSION:-latest}
-
-# ──────────────────────────────────────────────────────────────────────────────
-# Shared Django environment
-x-django-env: &django-env
-  DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
-  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
-  POSTGRES_HOST: postgres
-  POSTGRES_DB_NAME: migraine
-  POSTGRES_USER: migraine
-  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-  POSTGRES_PORT: 5432
-
 services:
-  # ────────────────────────────────────────────────────────────────────────────
-  # Data layer
-  # ────────────────────────────────────────────────────────────────────────────
-
   postgres:
     image: postgres:16-bullseye
     restart: unless-stopped
@@ -34,8 +14,6 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - postgres-data:/var/lib/postgresql/data
-    networks:
-      - internal
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U migraine -d migraine"]
       interval: 10s
@@ -43,97 +21,28 @@ services:
       retries: 5
 
   # ────────────────────────────────────────────────────────────────────────────
-  # Django backend (gunicorn on :8000)
+  # The app: gunicorn serves the React SPA at / and the Django API at /api/.
   # Setting DOMAIN enables production mode:
   #   • ALLOWED_HOSTS locked to the domain
   #   • CSRF_TRUSTED_ORIGINS = https://<domain>  (requires HTTPS upstream)
-  #   • FORCE_SCRIPT_NAME = /api
   # ────────────────────────────────────────────────────────────────────────────
 
-  backend:
-    image: *backend-image
+  app:
+    image: dontic/migraine-tracker:${VERSION:-latest} # Published by .github/workflows/release.yml
     restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:8000"
     environment:
-      <<: *django-env
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
+      POSTGRES_HOST: postgres
+      POSTGRES_DB_NAME: migraine
+      POSTGRES_USER: migraine
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_PORT: 5432
     depends_on:
       postgres:
         condition: service_healthy
-    volumes:
-      - media:/app/backend/media
-      - static:/app/backend/staticfiles
-    networks:
-      - internal
-
-  # ────────────────────────────────────────────────────────────────────────────
-  # Frontend builder — runs once, copies dist to shared volume, then exits.
-  # nginx waits for this to complete before starting.
-  # ────────────────────────────────────────────────────────────────────────────
-
-  frontend-builder:
-    image: *frontend-image
-    user: root
-    entrypoint: ["/bin/sh", "-c", "cp -r /usr/share/nginx/html/. /dist/"]
-    volumes:
-      - frontend-dist:/dist
-
-  # ────────────────────────────────────────────────────────────────────────────
-  # Nginx — serves the React SPA at / and reverse-proxies /api/ → backend.
-  # Nginx config is written inline at container start via the entrypoint below;
-  # no separate config file is needed.
-  # ────────────────────────────────────────────────────────────────────────────
-
-  nginx:
-    image: nginx:alpine
-    restart: unless-stopped
-    ports:
-      - "${HTTP_PORT:-80}:80"
-    depends_on:
-      frontend-builder:
-        condition: service_completed_successfully
-      backend:
-        condition: service_started
-    volumes:
-      - frontend-dist:/usr/share/nginx/html:ro
-    entrypoint:
-      - /bin/sh
-      - -c
-      - |
-        cat > /etc/nginx/conf.d/default.conf << 'NGINXEOF'
-        server {
-            listen 80;
-            server_name _;
-
-            root /usr/share/nginx/html;
-            index index.html;
-
-            # React SPA: fall back to index.html for client-side routing
-            location / {
-                try_files $$uri $$uri/ /index.html;
-            }
-
-            # Django API: strip /api prefix.
-            # Django uses FORCE_SCRIPT_NAME=/api in production so it generates
-            # correct absolute URLs even though it receives requests without /api.
-            location /api/ {
-                proxy_pass         http://backend:8000/;
-                proxy_set_header   Host              $$host;
-                proxy_set_header   X-Real-IP         $$remote_addr;
-                proxy_set_header   X-Forwarded-For   $$proxy_add_x_forwarded_for;
-                proxy_set_header   X-Forwarded-Proto $$scheme;
-                proxy_read_timeout 60s;
-                client_max_body_size 20m;
-            }
-        }
-        NGINXEOF
-        exec nginx -g 'daemon off;'
-    networks:
-      - internal
 
 volumes:
   postgres-data:
-  media:
-  static:
-  frontend-dist:
-
-networks:
-  internal:

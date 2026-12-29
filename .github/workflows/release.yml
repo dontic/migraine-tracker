@@ -1,6 +1,6 @@
 name: Release
 
-# Publishes the Docker images and a GitHub release when a semver tag such as
+# Publishes the Docker image and a GitHub release when a semver tag such as
 # 1.0.2 (no "v" prefix) is pushed. The tagged commit must be on main.
 on:
   push:
@@ -16,8 +16,7 @@ permissions:
 
 env:
   VERSION: ${{ github.ref_name }}
-  BACKEND_IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/migraine-tracker-backend
-  FRONTEND_IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/migraine-tracker-frontend
+  IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/migraine-tracker
 
 jobs:
   release:
@@ -25,7 +24,7 @@ jobs:
     # Records a deployment in the repo's "Deployments" section
     environment:
       name: docker-hub
-      url: https://hub.docker.com/r/${{ vars.DOCKERHUB_USERNAME }}/migraine-tracker-backend
+      url: https://hub.docker.com/r/${{ vars.DOCKERHUB_USERNAME }}/migraine-tracker
     steps:
       - uses: actions/checkout@v7
         with:
@@ -55,36 +54,23 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # Build both images before pushing, so a failed build publishes nothing
-      - name: Build images
+      - name: Build image
         run: |
-          source_label="org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
-          for side in backend frontend; do
-            if [ "$side" = backend ]; then
-              image=$BACKEND_IMAGE dockerfile=backend/docker/Dockerfile
-            else
-              image=$FRONTEND_IMAGE dockerfile=frontend/Dockerfile
-            fi
-            docker build \
-              --file "$dockerfile" \
-              --tag "$image:$VERSION" \
-              --label "$source_label" \
-              --label "org.opencontainers.image.version=$VERSION" \
-              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-              "$side"
-          done
+          docker build \
+            --tag "$IMAGE:$VERSION" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            .
 
-      - name: Push images
+      - name: Push image
         env:
           LATEST: ${{ steps.version.outputs.latest }}
         run: |
-          docker push "$BACKEND_IMAGE:$VERSION"
-          docker push "$FRONTEND_IMAGE:$VERSION"
+          docker push "$IMAGE:$VERSION"
           if [ "$LATEST" = true ]; then
-            for image in "$BACKEND_IMAGE" "$FRONTEND_IMAGE"; do
-              docker tag "$image:$VERSION" "$image:latest"
-              docker push "$image:latest"
-            done
+            docker tag "$IMAGE:$VERSION" "$IMAGE:latest"
+            docker push "$IMAGE:latest"
           fi
 
       # GitHub's own generated notes only list pull requests, so build them from
@@ -110,9 +96,9 @@ jobs:
             section "Fixes" "$(grep -E "$fix" commits.txt || true)"
             section "Other changes" "$(grep -vE "$feat|$fix" commits.txt || true)"
             # shellcheck disable=SC2016 # literal backticks
-            printf '## Docker images\n\n'
+            printf '## Docker image\n\n'
             # shellcheck disable=SC2016
-            printf -- '- `%s:%s`\n' "$BACKEND_IMAGE" "$VERSION" "$FRONTEND_IMAGE" "$VERSION"
+            printf -- '- `%s:%s`\n' "$IMAGE" "$VERSION"
             if [ -n "$previous" ]; then
               printf '\n**Full changelog**: %s/%s/compare/%s...%s\n' \
                 "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$previous" "$VERSION"

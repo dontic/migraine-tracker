@@ -25,7 +25,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # ---------------------------------------------------------------------------- #
 #                               DOMAIN / MODE                                  #
 # ---------------------------------------------------------------------------- #
-# In production set DOMAIN (e.g. "mydomain.com") — all host/CORS/cookie
+# In production set DOMAIN (e.g. "mydomain.com") — all host/CSRF/cookie
 # security settings are derived from it automatically.  Without DOMAIN the app
 # runs in dev mode with localhost defaults.
 DOMAIN = os.getenv("DOMAIN")
@@ -103,9 +103,6 @@ if _prod:
     SESSION_COOKIE_DOMAIN = DOMAIN
     CSRF_COOKIE_SECURE = True
     SESSION_COOKIE_SECURE = True
-    # Serve the api in the /api path in production
-    # Serve the api in the root path in development
-    FORCE_SCRIPT_NAME = "/api"
 else:
     # Dev: use env vars with localhost defaults
     ALLOWED_HOSTS = os.getenv(
@@ -124,22 +121,6 @@ CSRF_TRUSTED_ORIGINS = _trusted_origins
 CSRF_COOKIE_NAME = os.getenv("DJANGO_CSRF_COOKIE_NAME", "csrftoken")
 CSRF_COOKIE_SAMESITE = "Lax"
 
-# CORS settings
-CORS_ORIGIN_WHITELIST = _trusted_origins
-CORS_ALLOW_METHODS = ["DELETE", "GET", "OPTIONS", "PATCH", "POST", "PUT"]
-CORS_ALLOW_HEADERS = [
-    "accept",
-    "accept-encoding",
-    "authorization",
-    "content-type",
-    "dnt",
-    "origin",
-    "user-agent",
-    "x-csrftoken",
-    "x-requested-with",
-]
-CORS_ALLOW_CREDENTIALS = True
-
 # Authentication Sessions
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_HTTPONLY = False
@@ -155,8 +136,6 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    # ----------------------------------- CORS ----------------------------------- #
-    "corsheaders",  # Django CORS Headers
     # ----------------------------------- REST ----------------------------------- #
     "rest_framework",  # Django REST Framework
     "drf_spectacular",  # Django Spectacular
@@ -179,7 +158,6 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",  # Whitenoise
     "django.contrib.sessions.middleware.SessionMiddleware",
-    "corsheaders.middleware.CorsMiddleware",  # Django CORS Headers
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -264,10 +242,19 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.0/howto/static-files/
 
 STATIC_ROOT = BASE_DIR / "staticfiles"
-STATIC_URL = "static/"
+STATIC_URL = "/api/static/"
 
 MEDIA_ROOT = BASE_DIR / "media"
-MEDIA_URL = "media/"
+MEDIA_URL = "/api/media/"
+
+# Built React app, served at / in production. In development Vite serves it, so
+# a leftover local build is ignored.
+FRONTEND_DIR = None if DEBUG else BASE_DIR.parent / "frontend" / "dist"
+
+# Serve the files in the build from the site root. Vite puts a content hash in
+# the name of everything under /assets/, so browsers can cache those forever.
+WHITENOISE_ROOT = FRONTEND_DIR
+WHITENOISE_IMMUTABLE_FILE_TEST = r"^/assets/"
 
 
 # ---------------------------------------------------------------------------- #
@@ -302,8 +289,10 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     # OTHER SETTINGS
     "COMPONENT_SPLIT_REQUEST": True,
-    "SCHEMA_PATH_PREFIX": r"/my-project/",
-    "SERVERS": [{"url": "/", "description": "Current server"}],
+    # Keep /api out of the paths, so the generated client doesn't repeat it
+    "SCHEMA_PATH_PREFIX": r"/api",
+    "SCHEMA_PATH_PREFIX_TRIM": True,
+    "SERVERS": [{"url": "/api", "description": "Current server"}],
 }
 
 

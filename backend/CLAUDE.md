@@ -24,10 +24,9 @@ docker exec migraine-tracker-backend uv add <package>
 
 ## Layout
 
-- `core/`: settings, root URLs.
+- `core/`: settings, root URLs and the view that serves the frontend in production.
 - `authentication/`: custom `User` model (`AUTH_USER_MODEL`) and the login, logout, profile and password endpoints.
 - `migraine/`: episodes, triggers, medications and symptoms.
-- `docker/`: production image and entrypoints. Not used in development.
 
 ## Conventions
 
