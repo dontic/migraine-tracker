@@ -10,7 +10,7 @@ x-images:
   frontend: &frontend-image dontic/migraine-tracker-frontend:${VERSION:-latest}
 
 # ──────────────────────────────────────────────────────────────────────────────
-# Shared Django environment — merged into backend, celery-worker, celery-beat
+# Shared Django environment
 x-django-env: &django-env
   DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
   DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
@@ -19,9 +19,6 @@ x-django-env: &django-env
   POSTGRES_USER: migraine
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
   POSTGRES_PORT: 5432
-  REDIS_HOST: redis
-  REDIS_PORT: 6379
-  REDIS_DB: 0
 
 services:
   # ────────────────────────────────────────────────────────────────────────────
@@ -45,17 +42,6 @@ services:
       timeout: 5s
       retries: 5
 
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    networks:
-      - internal
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   # ────────────────────────────────────────────────────────────────────────────
   # Django backend (gunicorn on :8000)
   # Setting DOMAIN enables production mode:
@@ -72,49 +58,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
     volumes:
       - media:/app/backend/media
       - static:/app/backend/staticfiles
-    networks:
-      - internal
-
-  # ────────────────────────────────────────────────────────────────────────────
-  # Celery worker
-  # ────────────────────────────────────────────────────────────────────────────
-
-  celery-worker:
-    image: *backend-image
-    restart: unless-stopped
-    entrypoint: ["/app/backend/docker/entrypoint-worker.sh"]
-    environment:
-      <<: *django-env
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    volumes:
-      - media:/app/backend/media
-    networks:
-      - internal
-
-  # ────────────────────────────────────────────────────────────────────────────
-  # Celery beat scheduler
-  # ────────────────────────────────────────────────────────────────────────────
-
-  celery-beat:
-    image: *backend-image
-    restart: unless-stopped
-    entrypoint: ["/app/backend/docker/entrypoint-beat.sh"]
-    environment:
-      <<: *django-env
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
     networks:
       - internal
 

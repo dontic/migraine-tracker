@@ -2,7 +2,6 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 from health_check.views import HealthCheckView
-from redis.asyncio import Redis as RedisClient
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from django.conf.urls.static import static
 
@@ -15,15 +14,6 @@ urlpatterns = [
                 "health_check.DNS",
                 "health_check.Database",
                 "health_check.Storage",
-                # 3rd party checks
-                (
-                    "health_check.contrib.redis.Redis",
-                    {
-                        "client_factory": lambda: RedisClient.from_url(
-                            settings.REDIS_URL
-                        )
-                    },
-                ),
             ],
         ),
     ),

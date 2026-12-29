@@ -68,18 +68,6 @@ LOGGING = {
             "handlers": ["console"],
             "propagate": False,
         },
-        # Celery logger
-        "celery": {
-            "level": "INFO",
-            "handlers": ["console"],
-            "propagate": False,
-        },
-        # Celery beat logger
-        "celery.beat": {
-            "level": "WARNING",
-            "handlers": ["console"],
-            "propagate": False,
-        },
         # Authentication logger
         "authentication": {
             "level": os.getenv("LOGGING_LOG_LEVEL", "INFO"),
@@ -177,8 +165,6 @@ INSTALLED_APPS = [
     "authentication",  # Custom authentication app
     # --------------------------------- MIGRAINE --------------------------------- #
     "migraine",  # Migraine episode tracking
-    # ---------------------------------- CELERY ---------------------------------- #
-    "django_celery_beat",  # Celery beat
     # -------------------------------- HEALTHCHECK ------------------------------- #
     "health_check",  # django-health-check
     # ------------------------------ DJANGO CLEANUP ------------------------------ #
@@ -254,14 +240,6 @@ else:
     }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-
-
-# ----------------------------------- REDIS ---------------------------------- #
-REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
-REDIS_PORT = os.getenv("REDIS_PORT", "6379")
-REDIS_DB = os.getenv("REDIS_DB", "0")
-
-REDIS_URL = f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_DB}"
 
 
 # ---------------------------------------------------------------------------- #
@@ -358,20 +336,3 @@ AUTHENTICATION_BACKENDS = [
     # Needed to login by username in Django admin
     "django.contrib.auth.backends.ModelBackend",
 ]
-
-
-# ---------------------------------------------------------------------------- #
-#                                    CELERY                                    #
-# ---------------------------------------------------------------------------- #
-CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", REDIS_URL)
-CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", REDIS_URL)
-CELERY_ACCEPT_CONTENT = ["application/json"]
-CELERY_RESULT_SERIALIZER = "json"
-CELERY_TASK_SERIALIZER = "json"
-
-# Run celery tasks synchronously in DEBUG mode (no separate worker needed)
-CELERY_TASK_ALWAYS_EAGER = DEBUG
-CELERY_TASK_EAGER_PROPAGATES = DEBUG  # Propagate exceptions in eager mode
-
-# Configure Beat Periodic Tasks in the database
-CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
