@@ -1,28 +1,23 @@
 name: migraine-tracker
 
 # ──────────────────────────────────────────────────────────────────────────────
-# Edit your configuration here — these values are shared across all services.
+# Configuration lives in .env, next to this file. Copy .env.example to start.
 # ──────────────────────────────────────────────────────────────────────────────
-x-config:
-  domain: &domain example.com # ← your domain
-  secret-key: &secret-key change-me-in-production # ← django secret key
-  db-name: &db-name migraine
-  db-user: &db-user migraine
-  db-password: &db-password changeme # ← db password
-  # Published by .github/workflows/release.yml. Set VERSION to pin a release,
-  # e.g. VERSION=1.0.2 docker compose up -d
-  backend-image: &backend-image dontic/migraine-tracker-backend:${VERSION:-latest}
-  frontend-image: &frontend-image dontic/migraine-tracker-frontend:${VERSION:-latest}
+
+# Images published by .github/workflows/release.yml
+x-images:
+  backend: &backend-image dontic/migraine-tracker-backend:${VERSION:-latest}
+  frontend: &frontend-image dontic/migraine-tracker-frontend:${VERSION:-latest}
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Shared Django environment — merged into backend, celery-worker, celery-beat
 x-django-env: &django-env
-  DOMAIN: *domain
-  DJANGO_SECRET_KEY: *secret-key
+  DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
   POSTGRES_HOST: postgres
-  POSTGRES_DB_NAME: *db-name
-  POSTGRES_USER: *db-user
-  POSTGRES_PASSWORD: *db-password
+  POSTGRES_DB_NAME: migraine
+  POSTGRES_USER: migraine
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
   POSTGRES_PORT: 5432
   REDIS_HOST: redis
   REDIS_PORT: 6379
@@ -37,9 +32,9 @@ services:
     image: postgres:16-bullseye
     restart: unless-stopped
     environment:
-      POSTGRES_DB: *db-name
-      POSTGRES_USER: *db-user
-      POSTGRES_PASSWORD: *db-password
+      POSTGRES_DB: migraine
+      POSTGRES_USER: migraine
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     networks:
@@ -145,7 +140,7 @@ services:
     image: nginx:alpine
     restart: unless-stopped
     ports:
-      - "80:80"
+      - "${HTTP_PORT:-80}:80"
     depends_on:
       frontend-builder:
         condition: service_completed_successfully

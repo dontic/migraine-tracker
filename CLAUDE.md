@@ -64,7 +64,7 @@ In development the API is served at `/`. In production nginx serves it under `/a
 
 ## Releases
 
-Pushing a semver tag without a `v` prefix (e.g. `1.0.2`) on a `main` commit runs `.github/workflows/release.yml`. It pushes the backend and frontend images to Docker Hub and creates a GitHub release with notes built from the commit messages. `docker-compose.yml` runs those images and doesn't build from source; set `VERSION` to pin a release.
+Pushing a semver tag without a `v` prefix (e.g. `1.0.2`) on a `main` commit runs `.github/workflows/release.yml`. It pushes the backend and frontend images to Docker Hub and creates a GitHub release with notes built from the commit messages. `docker-compose.yml` runs those images and doesn't build from source; its settings come from a root `.env` (see `.env.example`), where `VERSION` pins a release.
 
 ## Commits
 
