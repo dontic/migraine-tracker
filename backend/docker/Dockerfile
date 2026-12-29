@@ -51,8 +51,6 @@ VOLUME /app/backend/django_static
 
 COPY . .
 
-RUN chmod +x /app/backend/docker/entrypoint-django.sh \
-    /app/backend/docker/entrypoint-worker.sh \
-    /app/backend/docker/entrypoint-beat.sh
+RUN chmod +x /app/backend/docker/entrypoint-django.sh
 
 ENTRYPOINT ["/app/backend/docker/entrypoint-django.sh"]

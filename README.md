@@ -63,10 +63,10 @@ To stay on a specific [release](https://github.com/dontic/migraine-tracker/relea
 
 ## Development
 
-| Part     | Stack                                                                 |
-| -------- | --------------------------------------------------------------------- |
-| Backend  | Python 3.11, Django 5, Django REST Framework, Celery, Postgres, Redis |
-| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, Three.js       |
+| Part     | Stack                                                           |
+| -------- | --------------------------------------------------------------- |
+| Backend  | Python 3.11, Django 5, Django REST Framework, Postgres          |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, Three.js |
 
 Development runs in two devcontainers, so you only need Docker and Node.js (for the Dev Containers CLI) on your machine. The root `docker-compose.yml` is for production only.
 

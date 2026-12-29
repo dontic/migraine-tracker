@@ -4,7 +4,7 @@ Full-stack app for logging migraine episodes, triggers, symptoms and medications
 
 - `backend/`: Django 5 + DRF API. See `backend/CLAUDE.md`.
 - `frontend/`: React 19 + Vite SPA. See `frontend/CLAUDE.md`.
-- `docker-compose.yml`: **production** stack (Postgres, Redis, gunicorn, Celery, nginx). Not used for development.
+- `docker-compose.yml`: **production** stack (Postgres, gunicorn, nginx). Not used for development.
 
 ## Running commands
 
@@ -37,12 +37,12 @@ npx -y @devcontainers/cli up --workspace-folder frontend
 To stop everything:
 
 ```bash
-docker stop migraine-tracker-frontend migraine-tracker-backend migraine-tracker-backend-postgres-1 migraine-tracker-backend-redis-1
+docker stop migraine-tracker-frontend migraine-tracker-backend migraine-tracker-backend-postgres-1
 ```
 
 ## Networking
 
-Both containers share the `migraine-tracker-devnet` network, where the backend is reachable as `django`, plus `postgres` and `redis`. Ports 8000 (Django) and 5173 (Vite) are published on the host's `127.0.0.1`, so the app opens at `http://localhost:5173`. Over SSH, VS Code forwards both ports to the user's machine. Keep these port numbers: the frontend calls `http://localhost:8000` and the backend's CORS settings expect port 5173. If `up` fails because a port is taken, another project is probably using it; tell the user instead of stopping it.
+Both containers share the `migraine-tracker-devnet` network, where the backend is reachable as `django`, plus `postgres`. Ports 8000 (Django) and 5173 (Vite) are published on the host's `127.0.0.1`, so the app opens at `http://localhost:5173`. Over SSH, VS Code forwards both ports to the user's machine. Keep these port numbers: the frontend calls `http://localhost:8000` and the backend's CORS settings expect port 5173. If `up` fails because a port is taken, another project is probably using it; tell the user instead of stopping it.
 
 Containers reach each other by service name, not `localhost`:
 
@@ -73,6 +73,8 @@ Prefix messages with the affected side: `backend: ...`, `frontend: ...` or `back
 
 ## Conventions
 
+- When coding something new always open a new branch
+- When a branch is finished always merge via PR
 - Never coauthor as Claude
 - Always use conventional commits
 - Only perform git push when explicitly ordered

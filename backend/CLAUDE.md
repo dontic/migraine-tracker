@@ -1,6 +1,6 @@
 # Backend
 
-Django 5 + Django REST Framework on Python 3.11, with Postgres, Redis and Celery. Dependencies are managed with `uv`.
+Django 5 + Django REST Framework on Python 3.11, with Postgres. Dependencies are managed with `uv`.
 
 ## Commands
 
@@ -24,7 +24,7 @@ docker exec migraine-tracker-backend uv add <package>
 
 ## Layout
 
-- `core/`: settings, root URLs, Celery app.
+- `core/`: settings, root URLs.
 - `authentication/`: custom `User` model (`AUTH_USER_MODEL`) and the login, logout, profile and password endpoints.
 - `migraine/`: episodes, triggers, medications and symptoms.
 - `docker/`: production image and entrypoints. Not used in development.
@@ -38,6 +38,5 @@ docker exec migraine-tracker-backend uv add <package>
 - The frontend client is generated from the OpenAPI schema. Annotate `APIView`s and custom actions with `@extend_schema`, tag endpoints, and return `.none()` from `get_queryset` when `swagger_fake_view` is set.
 - Models use Postgres-only `ArrayField`, so the SQLite fallback in the settings doesn't work for this app.
 - Setting `DOMAIN` switches the settings to production mode. Leave it unset in development.
-- Celery tasks run synchronously when `DEBUG` is on, so no worker is needed.
 - Configuration comes from `.env`. Document new variables in `.env.template` and never commit `.env`.
 - Code is formatted with Black through the VS Code extension. It isn't a project dependency.
