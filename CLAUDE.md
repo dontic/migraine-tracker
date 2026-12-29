@@ -62,6 +62,10 @@ The frontend API client is generated from the backend's OpenAPI schema, so work 
 
 In development the API is served at `/`. In production nginx serves it under `/api/` and strips the prefix. Don't hardcode `/api` in Django URLs or frontend calls.
 
+## Releases
+
+Pushing a semver tag without a `v` prefix (e.g. `1.0.2`) on a `main` commit runs `.github/workflows/release.yml`. It pushes the backend and frontend images to Docker Hub and creates a GitHub release with notes built from the commit messages. `docker-compose.yml` runs those images and doesn't build from source; set `VERSION` to pin a release.
+
 ## Commits
 
 Prefix messages with the affected side: `backend: ...`, `frontend: ...` or `backend and frontend: ...`.

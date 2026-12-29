@@ -1,0 +1,132 @@
+name: Release
+
+# Publishes the Docker images and a GitHub release when a semver tag such as
+# 1.0.2 (no "v" prefix) is pushed. The tagged commit must be on main.
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+"
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write # create the GitHub release
+
+env:
+  VERSION: ${{ github.ref_name }}
+  BACKEND_IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/migraine-tracker-backend
+  FRONTEND_IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/migraine-tracker-frontend
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    # Records a deployment in the repo's "Deployments" section
+    environment:
+      name: docker-hub
+      url: https://hub.docker.com/r/${{ vars.DOCKERHUB_USERNAME }}/migraine-tracker-backend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # full history and tags, for the checks and the notes
+
+      - name: Check that the tag is on main
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag $VERSION is not on the main branch"
+            exit 1
+          fi
+
+      # A patch for an older version (1.0.3 after 1.1.0) must not become "latest"
+      - name: Check whether this is the highest version
+        id: version
+        run: |
+          highest=$(git tag | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          if [ "$highest" = "$VERSION" ]; then
+            echo "latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "latest=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # Build both images before pushing, so a failed build publishes nothing
+      - name: Build images
+        run: |
+          source_label="org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          for side in backend frontend; do
+            if [ "$side" = backend ]; then
+              image=$BACKEND_IMAGE dockerfile=backend/docker/Dockerfile
+            else
+              image=$FRONTEND_IMAGE dockerfile=frontend/Dockerfile
+            fi
+            docker build \
+              --file "$dockerfile" \
+              --tag "$image:$VERSION" \
+              --label "$source_label" \
+              --label "org.opencontainers.image.version=$VERSION" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              "$side"
+          done
+
+      - name: Push images
+        env:
+          LATEST: ${{ steps.version.outputs.latest }}
+        run: |
+          docker push "$BACKEND_IMAGE:$VERSION"
+          docker push "$FRONTEND_IMAGE:$VERSION"
+          if [ "$LATEST" = true ]; then
+            for image in "$BACKEND_IMAGE" "$FRONTEND_IMAGE"; do
+              docker tag "$image:$VERSION" "$image:latest"
+              docker push "$image:latest"
+            done
+          fi
+
+      # GitHub's own generated notes only list pull requests, so build them from
+      # the commits since the previous version instead.
+      - name: Write release notes
+        run: |
+          previous=$(git describe --tags --abbrev=0 \
+            --match '[0-9]*.[0-9]*.[0-9]*' "$GITHUB_SHA^" 2>/dev/null || true)
+          range=${previous:+$previous..}$GITHUB_SHA
+
+          git log --no-merges --format='- %s (%h)' "$range" > commits.txt
+          feat='^- feat(\([^)]*\))?!?: '
+          fix='^- fix(\([^)]*\))?!?: '
+
+          section() {
+            if [ -n "$2" ]; then
+              printf '## %s\n\n%s\n\n' "$1" "$2"
+            fi
+          }
+
+          {
+            section "Features" "$(grep -E "$feat" commits.txt || true)"
+            section "Fixes" "$(grep -E "$fix" commits.txt || true)"
+            section "Other changes" "$(grep -vE "$feat|$fix" commits.txt || true)"
+            # shellcheck disable=SC2016 # literal backticks
+            printf '## Docker images\n\n'
+            # shellcheck disable=SC2016
+            printf -- '- `%s:%s`\n' "$BACKEND_IMAGE" "$VERSION" "$FRONTEND_IMAGE" "$VERSION"
+            if [ -n "$previous" ]; then
+              printf '\n**Full changelog**: %s/%s/compare/%s...%s\n' \
+                "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$previous" "$VERSION"
+            fi
+          } > notes.md
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.version.outputs.latest }}
+        run: |
+          gh release create "$VERSION" \
+            --verify-tag \
+            --title "$VERSION" \
+            --notes-file notes.md \
+            --latest="$LATEST"
