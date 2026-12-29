@@ -12,12 +12,14 @@ docker exec migraine-tracker-backend uv run python manage.py test
 docker exec migraine-tracker-backend uv run python manage.py test migraine        # one app
 docker exec migraine-tracker-backend uv run python manage.py makemigrations
 docker exec migraine-tracker-backend uv run python manage.py migrate
+docker exec migraine-tracker-backend uv run python manage.py seed_sample_data   # sample episodes
 docker exec -d migraine-tracker-backend uv run python manage.py runserver 0.0.0.0:8000
 docker exec migraine-tracker-backend uv add <package>
 ```
 
 - Bind the dev server to `0.0.0.0`, otherwise neither the host nor the frontend container can reach it.
-- `migrate` is not run when the container is created. Run it on a fresh database.
+- `.devcontainer/setup.sh` runs `migrate` and `seed_sample_data` when the container is created. After that, run `migrate` yourself.
+- `seed_sample_data` gives `admin` 45 sample episodes (`--user <name>` for another user). It skips users who already have episodes and only runs with `DEBUG` on.
 - Migrations create a default `admin` / `admin` user.
 
 ## Layout

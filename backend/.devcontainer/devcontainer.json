@@ -10,7 +10,7 @@
         "PYTHONDONTWRITEBYTECODE": "1",
         "PYTHONUNBUFFERED": "1"
     },
-    // Fixes .venv ownership and installs dependencies
+    // Fixes .venv ownership, installs dependencies, migrates and adds sample data
     "postCreateCommand": "bash .devcontainer/setup.sh",
     // Extensions and settings
     "customizations": {

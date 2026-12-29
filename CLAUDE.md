@@ -31,7 +31,7 @@ npx -y @devcontainers/cli up --workspace-folder frontend
 
 - `up` creates the containers, or starts the existing ones, and installs dependencies on creation. `npx` here is the one exception to the rule about host commands.
 - After changing anything in `.devcontainer/`, add `--remove-existing-container` to recreate that side. Database data is kept in a volume.
-- On a fresh database, run the migrations (see `backend/CLAUDE.md`).
+- Creating the backend container also runs the migrations and adds sample data for `admin` (see `backend/CLAUDE.md`).
 - If `up` fails, report the error. Don't fall back to running the project on the host.
 
 To stop everything:
